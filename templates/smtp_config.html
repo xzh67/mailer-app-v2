@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}SMTP配置 - Mailer{% endblock %}
+{% block content %}
+<div class="container">
+    <h1>SMTP配置</h1>
+    
+    <div class="card">
+        <div class="card-header">
+            <h3>添加新配置</h3>
+        </div>
+        <form method="POST" action="{{ url_for('smtp_config') }}" class="card-body">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>配置名称</label>
+                    <input type="text" name="name" class="form-control" placeholder="如：QQ邮箱" required>
+                </div>
+                <div class="form-group">
+                    <label>发件人名称</label>
+                    <input type="text" name="sender_name" class="form-control" placeholder="可选">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>SMTP服务器</label>
+                    <input type="text" name="mail_server" class="form-control" placeholder="smtp.qq.com" required>
+                </div>
+                <div class="form-group">
+                    <label>端口</label>
+                    <input type="number" name="mail_port" class="form-control" value="465" required>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>用户名（邮箱）</label>
+                    <input type="text" name="username" class="form-control" placeholder="your@qq.com" required>
+                </div>
+                <div class="form-group">
+                    <label>密码/授权码</label>
+                    <input type="password" name="password" class="form-control" required>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="checkbox-inline">
+                        <input type="checkbox" name="mail_use_ssl" checked> SSL
+                    </label>
+                    <label class="checkbox-inline">
+                        <input type="checkbox" name="mail_use_tls"> TLS
+                    </label>
+                    <label class="checkbox-inline">
+                        <input type="checkbox" name="is_default"> 设为默认
+                    </label>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">添加配置</button>
+        </form>
+    </div>
+    
+    {% if configs %}
+    <div class="card">
+        <div class="card-header">
+            <h3>已有配置</h3>
+        </div>
+        <div class="card-body">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>名称</th>
+                        <th>服务器</th>
+                        <th>用户名</th>
+                        <th>默认</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in configs %}
+                    <tr>
+                        <td>{{ c.name }}</td>
+                        <td>{{ c.mail_server }}:{{ c.mail_port }}</td>
+                        <td>{{ c.username }}</td>
+                        <td>{% if c.is_default %}<span class="badge badge-success">默认</span>{% endif %}</td>
+                        <td class="actions">
+                            {% if not c.is_default %}
+                            <form method="POST" action="{{ url_for('smtp_default', cid=c.id) }}" style="display:inline">
+                                <button type="submit" class="btn btn-sm">设默认</button>
+                            </form>
+                            {% endif %}
+                            <button class="btn btn-sm btn-info" onclick="testSmtp({{ c.id }}, '{{ c.name }}')">测试</button>
+                            <form method="POST" action="{{ url_for('smtp_delete', cid=c.id) }}" style="display:inline" onsubmit="return confirm('确定删除？')">
+                                <button type="submit" class="btn btn-sm btn-danger">删除</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<div id="test-modal" class="modal" style="display:none">
+    <div class="modal-content">
+        <h3>测试SMTP配置</h3>
+        <p>配置：<span id="test-name"></span></p>
+        <div class="form-group">
+            <label>测试收件人邮箱</label>
+            <input type="email" id="test-to" class="form-control" placeholder="test@example.com">
+        </div>
+        <div class="modal-actions">
+            <button class="btn" onclick="document.getElementById('test-modal').style.display='none'">取消</button>
+            <button class="btn btn-primary" id="send-test-btn">发送测试</button>
+        </div>
+        <div id="test-result"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentTestId = 0;
+function testSmtp(id, name) {
+    currentTestId = id;
+    document.getElementById('test-name').textContent = name;
+    document.getElementById('test-modal').style.display = 'flex';
+}
+document.getElementById('send-test-btn').addEventListener('click', async () => {
+    const to = document.getElementById('test-to').value.trim();
+    if (!to) return alert('请输入收件人');
+    const btn = document.getElementById('send-test-btn');
+    btn.disabled = true;
+    btn.textContent = '发送中...';
+    try {
+        const resp = await fetch(`/smtp/${currentTestId}/test`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+            body: `test_to=${encodeURIComponent(to)}`
+        });
+        const data = await resp.json();
+        document.getElementById('test-result').innerHTML = `<div class="alert alert-${data.success ? 'success' : 'danger'}">${data.msg}</div>`;
+    } catch(e) {
+        document.getElementById('test-result').innerHTML = `<div class="alert alert-danger">${e.message}</div>`;
+    }
+    btn.disabled = false;
+    btn.textContent = '发送测试';
+});
+</script>
+{% endblock %}

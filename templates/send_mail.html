@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}发邮件 - Mailer{% endblock %}
+{% block content %}
+<div class="container">
+    <h1>发送邮件</h1>
+    
+    <div class="card">
+        <form method="POST" action="{{ url_for('send_mail') }}" enctype="multipart/form-data" id="send-form">
+            <div class="form-group">
+                <label>SMTP配置</label>
+                <select name="smtp_config" class="form-control">
+                    {% for c in configs %}
+                    <option value="{{ c.id }}" {% if c.id == default_config.id %}selected{% endif %}>
+                        {{ c.name }} ({{ c.username }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>收件人 <span class="hint">多个用逗号或换行分隔</span></label>
+                <textarea name="recipients" class="form-control" rows="2" placeholder="user1@example.com, user2@example.com" required></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>主题</label>
+                <input type="text" name="subject" class="form-control" required>
+            </div>
+            
+            <div class="form-group">
+                <label>内容</label>
+                <div class="editor-toolbar">
+                    <button type="button" class="btn btn-sm" id="toggle-html">HTML模式</button>
+                </div>
+                <textarea name="body" class="form-control" rows="12" required></textarea>
+                <label class="checkbox-inline">
+                    <input type="checkbox" name="is_html" id="is_html"> 以HTML格式发送
+                </label>
+            </div>
+            
+            <div class="form-group">
+                <label>附件 <span class="hint">可选，多个文件</span></label>
+                <input type="file" name="attachments" class="form-control" multiple>
+            </div>
+            
+            <button type="submit" class="btn btn-primary btn-block">发送</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

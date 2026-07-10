@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}面板 - Mailer{% endblock %}
+{% block content %}
+<div class="container">
+    <h1>控制面板</h1>
+    <p class="subtitle">欢迎回来，{{ current_user.username }}</p>
+    
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon">📨</div>
+            <div class="stat-value">{{ stats.total_sent }}</div>
+            <div class="stat-label">总发送</div>
+        </div>
+        <div class="stat-card stat-success">
+            <div class="stat-icon">✅</div>
+            <div class="stat-value">{{ stats.success }}</div>
+            <div class="stat-label">发送成功</div>
+        </div>
+        <div class="stat-card stat-danger">
+            <div class="stat-icon">❌</div>
+            <div class="stat-value">{{ stats.failed }}</div>
+            <div class="stat-label">发送失败</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">⚙</div>
+            <div class="stat-value">{{ stats.smtp_configs }}</div>
+            <div class="stat-label">SMTP配置</div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header">
+            <h3>快捷操作</h3>
+        </div>
+        <div class="card-body">
+            <div class="quick-actions">
+                <a href="{{ url_for('send_mail') }}" class="action-btn">
+                    <span class="action-icon">✉</span>
+                    <span>写邮件</span>
+                </a>
+                <a href="{{ url_for('smtp_config') }}" class="action-btn">
+                    <span class="action-icon">⚙</span>
+                    <span>SMTP配置</span>
+                </a>
+                <a href="{{ url_for('logs') }}" class="action-btn">
+                    <span class="action-icon">📋</span>
+                    <span>发送记录</span>
+                </a>
+                {% if current_user.is_admin %}
+                <a href="{{ url_for('admin') }}" class="action-btn">
+                    <span class="action-icon">🔧</span>
+                    <span>管理后台</span>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    {% if recent_logs %}
+    <div class="card">
+        <div class="card-header">
+            <h3>最近发送</h3>
+            <a href="{{ url_for('logs') }}" class="link">查看全部</a>
+        </div>
+        <div class="card-body">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>收件人</th>
+                        <th>主题</th>
+                        <th>状态</th>
+                        <th>时间</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in recent_logs %}
+                    <tr>
+                        <td>{{ log.recipients[:40] }}{% if log.recipients|length > 40 %}...{% endif %}</td>
+                        <td>{{ log.subject[:30] }}{% if log.subject|length > 30 %}...{% endif %}</td>
+                        <td><span class="badge badge-{{ 'success' if log.status == 'sent' else 'danger' if log.status == 'failed' else 'warning' }}">{{ log.status }}</span></td>
+                        <td>{{ log.sent_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
